@@ -130,7 +130,8 @@ and 0.06 as the same amount of evidence, because they are.
 
 ### Confidence interval
 
-`CILow` and `CIHigh` bound the **absolute** difference in conversion rates. A
+`CILow`/`CIHigh` bound the **absolute** difference in conversion rates;
+`RelCILow`/`RelCIHigh` bound the **relative** lift. An absolute
 lift of 1.5pp with an interval of [0.2pp, 2.8pp] says: the true effect is
 probably positive, but could plausibly be anywhere from barely-there to quite
 good.
@@ -146,6 +147,27 @@ version is worse".
 change (that same move is +20%). Marketing tends to quote relative because it
 sounds bigger; both are in `Result` and it is worth being explicit about which
 you are showing.
+
+The relative interval is deliberately **not** symmetric around `RelLift`. A ratio
+cannot go below −100% but has no ceiling, so the uncertainty is lopsided: a
++30% lift might carry an interval of [+9%, +56%], with more room above than
+below. That is correct, not a bug — the interval is built on the log of the
+ratio, where the normal approximation actually holds, and then converted back.
+
+### Testing several variants at once
+
+Every comparison you run is another chance to be fooled. Three treatments tested
+at 5% each give roughly a **14%** chance that at least one looks like a winner
+when nothing is happening.
+
+`Analyze` handles this with a Holm-Bonferroni correction: `PValue` is the raw
+result and `PValueAdj` is what `Significant` is actually based on. With a single
+treatment the two are identical, so an ordinary A/B test is unaffected — the
+correction only bites when you add arms, which is exactly when it should.
+
+The practical consequence is that a third arm is expensive twice over: it costs
+another arm's worth of traffic *and* raises the bar every arm must clear. Two
+arms whenever you can.
 
 ---
 
@@ -231,10 +253,6 @@ When deciding:
 ---
 
 ## Things this package deliberately does not do
-
-**Multiple-comparison correction.** With three or more arms, each comparison runs
-at full confidence, so the chance of at least one false positive is higher than
-it appears. Adjust your threshold manually, or prefer two arms.
 
 **Sequential testing.** See peeking above.
 

@@ -336,6 +336,15 @@ treatment to control with a **two-proportion z-test** (pooled SE for the test
 statistic and p-value; unpooled Wald SE for the confidence interval). The
 critical value comes from an Acklam inverse-normal-CDF approximation.
 
+Results carry a confidence interval on both the absolute difference
+(`CILow`/`CIHigh`) and the relative lift (`RelCILow`/`RelCIHigh`, from the log
+risk ratio, so deliberately asymmetric).
+
+With more than one treatment arm, p-values are corrected for multiple
+comparisons using **Holm-Bonferroni**: `PValue` is the raw value, `PValueAdj` is
+the corrected one, and `Significant` follows `PValueAdj`. For a single treatment
+the correction is the identity, so two-arm tests behave exactly as before.
+
 ```go
 res := experiments.Analyze(
     experiments.Arm{Name: "control", N: 4000, Conversions: 200},
