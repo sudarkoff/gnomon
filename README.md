@@ -280,6 +280,11 @@ no database and no gnomon-engine imports, just the standard library. It operates
 on raw counts, so you can feed it exposure/conversion tallies from any source
 (including a gnomon ReadThrough metric).
 
+> **New to A/B testing?** Read [the primer](experiments/PRIMER.md) first. It
+> covers what these numbers mean, how much data you actually need, and the ways
+> an experiment can be wrong while looking fine — written for developers who want
+> working experiments, not a statistics education.
+
 An **arm** is one variation's observed counts:
 
 ```go
@@ -289,6 +294,40 @@ type Arm struct {
     Conversions int // units that converted
 }
 ```
+
+### Validity — `SRM`
+
+`SRM(observed []int, weights []float64, alpha float64) SRMResult` tests whether
+traffic actually split the way you configured it, via a chi-square
+goodness-of-fit test. **Check this before reading any result.** `Analyze` only
+sees the arms it is handed, so an assignment bug that starves or drops an arm
+produces a confident-looking lift over a biased sample, with nothing in the
+output to reveal it.
+
+```go
+srm := experiments.SRM([]int{4021, 3980}, []float64{0.5, 0.5}, experiments.DefaultSRMAlpha)
+if srm.Mismatch {
+    // The arms are not comparable. Fix assignment; discard the data.
+}
+```
+
+Weights need not sum to 1, so a feature-flag definition can be passed straight
+in. `DefaultSRMAlpha` is 0.001 rather than 0.05 — the check runs constantly, and
+a looser threshold would flag one healthy experiment in twenty.
+
+### Planning — `SampleSizePerArm`
+
+`SampleSizePerArm(baseline, mde, conf, power float64) int` returns the exposures
+each arm needs before the experiment can detect an effect of the size you care
+about. `SampleSizeTotal(arms, ...)` multiplies by the arm count.
+
+```go
+n := experiments.SampleSizePerArm(0.035, 0.20, 0.95, 0.80) // 3.5% baseline, +20% MDE
+```
+
+Run this *before* the experiment. At low baselines the answer is often larger
+than the traffic you will ever have, which is worth discovering in advance rather
+than six weeks in.
 
 ### Frequentist — `Analyze`
 
